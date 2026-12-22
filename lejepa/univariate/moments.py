@@ -1,5 +1,5 @@
+import math
 import torch
-from scipy.stats import norm
 from .base import UnivariateTest
 
 
@@ -14,11 +14,9 @@ class Moments(UnivariateTest):
         super().__init__(sorted=True)
         self.k_max = k_max
         self.sampler = sampler
-        moments = []
-        for i in range(2, k_max + 1, 2):
-            moment_val = norm(loc=0, scale=1).moment(i)
-            moments.append(moment_val)
-        self.register_buffer(f"moments", torch.Tensor(moments).unsqueeze(1))
+        # Exact even central moments of N(0, 1): E[Z^(2m)] = (2m - 1)!!
+        moments = [float(math.prod(range(1, i, 2))) for i in range(2, k_max + 1, 2)]
+        self.register_buffer("moments", torch.Tensor(moments).unsqueeze(1))
         self.register_buffer(f"weights", torch.arange(2, self.k_max + 1).neg().exp())
 
     def forward(self, x):
